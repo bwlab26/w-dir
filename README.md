@@ -1,92 +1,96 @@
 # W-Dir
 
-폴더 여러 개를 한 화면에 열어 두고 파일을 옮기고 찾는 윈도우용 탐색기입니다.
+**English** | [한국어](README.ko.md)
 
-일하다 생긴 파일·사진·글을 바로 잡아 두고, 끌어서 제자리에 정리하는 데 맞춰 만들었습니다.
+A Windows file manager that keeps several folders open side by side on one screen, so you can move and find files quickly.
 
-![W-Dir 첫 화면](docs/main.png)
+It is built for everyday office work: catch the files, screenshots and text you produce while working, then drag them where they belong.
 
-## 내려받기
+![W-Dir main screen](docs/main.png)
 
-**[최신 판 W-Dir.exe 받기](https://github.com/bwlab26/w-dir/releases/latest/download/W-Dir.exe)** · [모든 판 보기](https://github.com/bwlab26/w-dir/releases)
+> The interface is in Korean. Most actions follow standard Windows conventions (drag and drop, Ctrl+C/X/V, F2, Delete, right-click menu), so the tool is usable without reading the labels.
 
-- 설치할 것이 없습니다. 받은 `W-Dir.exe`를 아무 폴더에 두고 더블클릭하면 됩니다.
-- 윈도우 10·11에서 돌아갑니다. 필요한 .NET Framework 4.8은 윈도우에 기본으로 들어 있습니다.
-- 서명하지 않은 프로그램이라 처음 실행할 때 "Windows의 PC 보호" 창이 뜰 수 있습니다. **추가 정보 → 실행**을 누르세요.
-- 설정은 exe 옆 `데이터` 폴더에 저장됩니다(그 폴더에 쓸 수 없으면 `%LOCALAPPDATA%\W-Dir`). 지우고 싶으면 exe와 그 폴더를 지우면 됩니다. PC 전체 찾기 서비스를 설치했다면 먼저 설정에서 제거하세요.
+## Download
 
-## 할 수 있는 것
+**[Download the latest W-Dir.exe](https://github.com/bwlab26/w-dir/releases/latest/download/W-Dir.exe)** · [All releases](https://github.com/bwlab26/w-dir/releases)
 
-**칸 여러 개를 한 화면에**
-- 한 화면에 9칸까지 바둑판으로, 또는 가로 줄로 늘어놓습니다. 칸 머리를 끌어 자리를 바꿉니다.
-- 칸마다 탭, 보기 방식(자세히, 아이콘 크기 4가지, 타일, 내용)을 따로 정합니다.
-- 일마다 쓰는 칸 묶음을 **작업 공간**과 **프리셋**으로 저장해 두고 한 번에 바꿉니다.
+- No installation. Put `W-Dir.exe` in any folder and double-click it.
+- Runs on Windows 10 and 11. It needs .NET Framework 4.8, which is built into Windows.
+- The exe is not code-signed, so Windows may show "Windows protected your PC" the first time. Click **More info → Run anyway**.
+- Settings are saved in a `데이터` (data) folder next to the exe, or in `%LOCALAPPDATA%\W-Dir` if that folder is not writable. To remove W-Dir, delete the exe and that folder. If you installed the whole-PC search service, remove it in Settings first.
 
-**옮기기와 되돌리기**
-- 파일을 다른 칸으로 끌면 같은 드라이브는 이동, 다른 드라이브는 복사입니다(Ctrl 복사, Shift 이동).
-- 같은 이름이 있으면 덮어쓰지 않고 `(2)`를 붙입니다.
-- 삭제는 휴지통으로만 보냅니다. 복사·이동·이름 바꾸기·삭제·압축은 모두 **Ctrl+Z**로 되돌립니다.
-- 파일·폴더 우클릭은 윈도우 탐색기 메뉴 그대로입니다.
+## Features
 
-**찾기**
-- 칸 안 찾기(Ctrl+F): 그 폴더에서 찾습니다. 하위 폴더까지 / 이 폴더만을 고를 수 있습니다.
-- PC 전체 찾기(Ctrl+Shift+F): 디스크의 파일 목록을 직접 읽어 PC 전체에서 바로 찾습니다. 처음 한 번 검색 서비스 설치를 허용해야 합니다.
-- 찾는 말: `test*.hwp`(*는 아무 글자), `?`(한 글자), `-(임시 백업)`(그 말이 든 것 빼기), `"빈칸 든 말"`.
-- 목록에서 글자를 치면 그 이름으로 바로 갑니다. 한글 초성도 됩니다.
+**Many folders on one screen**
+- Up to 9 panes in a grid, or any number in a horizontal row. Drag a pane header to rearrange.
+- Each pane has its own tabs and view mode (details, four icon sizes, tiles, content).
+- Save sets of panes as **workspaces** and **presets** and switch between them in one click.
 
-![칸 안 찾기와 끌어 놓아 압축](docs/zip-and-find.png)
+**Move safely, undo anything**
+- Drag files to another pane: move on the same drive, copy across drives (hold Ctrl to copy, Shift to move).
+- Name conflicts never overwrite: the new file gets ` (2)`.
+- Delete always goes to the Recycle Bin. Copy, move, rename, delete and zip can all be undone with **Ctrl+Z**.
+- Right-clicking a file or folder shows the real Windows Explorer context menu.
 
-**일하다 생긴 것 정리**
-- **새 파일**: 받은 파일 폴더(다운로드 등)에 새로 들어온 파일을 왼쪽에 모아 보여 줍니다. 칸으로 끌어 정리합니다.
-- **최근 문서**: 최근에 연 문서를 모아 보여 줍니다.
-- **클립보드**: 복사한 글과 그림이 아래에 쌓이고, 칸에 붙여넣으면 파일로 저장됩니다.
-- **압축**: 파일을 칸 아래쪽 압축 자리에 끌어 놓으면 zip으로 묶습니다. zip 파일을 놓으면 그 이름의 폴더 안에 풉니다.
-- **미리 보기**: Space로 글·그림을 바로 봅니다.
+**Search**
+- In-pane search (Ctrl+F): searches the pane's folder, with or without subfolders.
+- Whole-PC search (Ctrl+Shift+F): reads the NTFS file table directly for instant results across the PC. Needs a one-time approval to install its search service.
+- Query syntax: `test*.hwp` (`*` any text), `?` (one character), `-(temp backup)` (exclude names containing any of these), `"words with spaces"`.
+- Type in a list to jump to a name. Korean initial consonants (choseong) work too.
 
-**빠른 실행**
-- Ctrl을 두 번 누르면 실행 창이 뜹니다. 프로그램, 스크립트, 폴더, 파일, 프리셋을 이름으로 찾아 엽니다.
-- py, bat, ps1 스크립트를 왼쪽 빠른 실행에 넣어 두고 인자와 함께 실행합니다.
+![In-pane search and drop-to-zip](docs/zip-and-find.png)
 
-## 단축키
+**Tidy up what work produces**
+- **New files**: files that arrive in a watched folder (e.g. Downloads) are listed on the left. Drag them into a pane.
+- **Recent documents**: documents you opened recently, in one list.
+- **Clipboard**: copied text and images pile up at the bottom. Paste into a pane to save them as files.
+- **Zip**: drop files on the zip area at the bottom of a pane to make a zip. Drop a zip file there to extract it into a folder of the same name.
+- **Preview**: press Space to view text and images.
 
-| 키 | 하는 일 |
+**Quick launch**
+- Press Ctrl twice to open the launcher. Find programs, scripts, folders, files and presets by name.
+- Pin py, bat and ps1 scripts to the quick-launch panel and run them with arguments.
+
+## Keyboard shortcuts
+
+| Key | Action |
 |---|---|
-| Ctrl+1 ~ 9 | 그 번호 칸 고르기 |
-| Tab / Shift+Tab | 다음 칸 / 앞 칸 |
-| Ctrl+F / Ctrl+Shift+F | 칸 안 찾기 / PC 전체 찾기 |
-| Ctrl+C, X, V | 복사, 잘라내기, 붙여넣기 |
-| Ctrl+Z | 되돌리기 |
-| F2 / Delete | 이름 바꾸기 / 휴지통으로 |
-| Space | 미리 보기 |
-| Ctrl+Shift+N | 새 폴더 |
-| Ctrl+L | 주소 고치기 |
-| Ctrl+H / Ctrl+Shift+H | 숨김 파일 / 확장자 보기 |
-| Ctrl 두 번 | 실행 창 |
-| Alt+N / Alt+R | 새 파일 / 최근 문서 |
-| Alt+` | W-Dir 숨기기·띄우기 (다른 프로그램을 쓰는 중에도) |
-| F1 | 단축키 전체 보기 |
+| Ctrl+1 … 9 | Select that pane |
+| Tab / Shift+Tab | Next / previous pane |
+| Ctrl+F / Ctrl+Shift+F | Search in pane / search the whole PC |
+| Ctrl+C, X, V | Copy, cut, paste |
+| Ctrl+Z | Undo |
+| F2 / Delete | Rename / move to Recycle Bin |
+| Space | Preview |
+| Ctrl+Shift+N | New folder |
+| Ctrl+L | Edit address |
+| Ctrl+H / Ctrl+Shift+H | Show hidden files / file extensions |
+| Ctrl twice | Launcher |
+| Alt+N / Alt+R | New files / recent documents |
+| Alt+` | Hide or show W-Dir (works from any program) |
+| F1 | All shortcuts |
 
-Alt를 누르고 있으면 화면에 단축키 안내가 뜹니다. 단축키는 설정에서 바꿀 수 있습니다.
+Hold Alt to see shortcut hints on screen. Shortcuts can be changed in Settings.
 
-## 직접 만들기
+## Build it yourself
 
-따로 설치할 것이 없습니다. 윈도우에 들어 있는 .NET Framework 컴파일러(csc)로 만듭니다.
+Nothing to install. It is compiled with the .NET Framework compiler (csc) that ships with Windows.
 
-1. 이 저장소를 내려받습니다(Code → Download ZIP, 또는 `git clone`).
-2. `빌드.bat`을 더블클릭하면 같은 폴더에 `W-Dir.exe`가 만들어집니다.
+1. Download this repository (Code → Download ZIP, or `git clone`).
+2. Double-click `빌드.bat` (build). `W-Dir.exe` appears in the same folder.
 
-자동 시험은 `도구\build.ps1 -Test`로 만든 `빌드\W-Dir-시험.exe`를 실행합니다.
+Automated tests: `도구\build.ps1 -Test` builds `빌드\W-Dir-시험.exe`; run it.
 
-| 폴더·파일 | 내용 |
+| Path | Contents |
 |---|---|
-| `src\` | 프로그램 코드 (C#, WPF) |
-| `engine\` | PC 전체 찾기 엔진 |
-| `시험\` | 자동 시험 |
-| `도구\build.ps1` | 빌드 스크립트 |
-| `샘플\` | 빠른 실행용 예시 스크립트 |
-| `기획.md`, `설계.md` | 만든 의도와 구조 |
-| `변경 기록.md` | 판마다 바뀐 것 |
+| `src\` | Application code (C#, WPF) |
+| `engine\` | Whole-PC search engine |
+| `시험\` | Automated tests |
+| `도구\build.ps1` | Build script |
+| `샘플\` | Sample scripts for quick launch |
+| `기획.md`, `설계.md` | Design intent and structure (Korean) |
+| `변경 기록.md` | Changelog (Korean) |
 
-## 라이선스
+## License
 
-[MIT](LICENSE). 자유롭게 쓰고, 고치고, 다시 배포할 수 있습니다. 저작권 표시만 남겨 주세요.
+[MIT](LICENSE). Free to use, modify and redistribute. Please keep the copyright notice.
