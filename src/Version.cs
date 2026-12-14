@@ -12,7 +12,7 @@ namespace WDir
 {
     public static class Ver
     {
-        public const string Num = "1.5.0";
+        public const string Num = "1.6.0";
         /// 실행 파일을 만든 날
         public static string Built { get { try { return File.GetLastWriteTime(Assembly.GetExecutingAssembly().Location).ToString("yyyy-MM-dd"); } catch { return ""; } } }
     }
