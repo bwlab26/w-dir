@@ -68,7 +68,7 @@ namespace WDir
     public class Opt
     {
         public Dictionary<string, string> keys = new Dictionary<string, string>(); // 바꾼 단축키만
-        public string side = "new"; public List<string> opened = new List<string>(), recentOff = new List<string>(); public long recentFrom; // 왼쪽 아래: 새 파일/최근 문서, W-Dir 에서 연 문서("시각|경로")
+        public string lang = ""; /* 화면 언어: "" 윈도우 따라, ko, en */ public string side = "new"; public List<string> opened = new List<string>(), recentOff = new List<string>(); public long recentFrom; // 왼쪽 아래: 새 파일/최근 문서, W-Dir 에서 연 문서("시각|경로")
         public string py, ps, lay = "grid", clips = "seq"; public bool ext = true, hid, tabs, findSub = true; /* findSub: 칸 찾기에서 하위 폴더까지 */ public double cut = 55;
         public List<Scr> scripts = new List<Scr>(); public List<App_> apps; public List<string> dirs; public List<Board> boards = new List<Board>(); public int bi; public List<Preset> pres = new List<Preset>();
         public Dictionary<string, long> use = new Dictionary<string, long>(); public List<InItem> inbox = new List<InItem>(); public Dictionary<string, long> seen = new Dictionary<string, long>(); public double[] win; public bool max;
@@ -105,7 +105,7 @@ namespace WDir
             foreach (var f in typeof(Opt).GetFields()) { var t = f.FieldType; if (!t.IsGenericType) continue; var v = f.GetValue(O); if (v == null) { if (f.Name != "apps" && f.Name != "dirs") f.SetValue(O, Activator.CreateInstance(t)); continue; } /* apps·dirs 는 비어 있으면 처음 값을 채운다 */ var il = v as System.Collections.IList; if (il != null) for (int i = il.Count - 1; i >= 0; i--) if (il[i] == null) il.RemoveAt(i); } /* 빈 목록·빈 항목(null) 막기 */
             if (O.boards == null) O.boards = new List<Board>(); O.boards.RemoveAll(b => b.panes == null); foreach (var b in O.boards) b.panes.RemoveAll(p => p == null);
             foreach (var b in O.boards) { b.panes.RemoveAll(p => p.tabs == null || p.tabs.Count == 0); foreach (var p in b.panes) uid = Math.Max(uid, p.id); } O.boards.RemoveAll(b => b.panes.Count == 0);
-            if (O.boards.Count == 0) { var b = new Board { name = "기본" }; foreach (var d in new[] { Downloads, Desktop, Docs, Pics }) if (d != null && Directory.Exists(d) && !b.panes.Any(p => p.At == d)) b.panes.Add(Pane.New(d)); if (b.panes.Count == 0) b.panes.Add(Pane.New(@"C:\")); O.boards.Add(b); }
+            if (O.boards.Count == 0) { var b = new Board { name = Tr._("기본") }; foreach (var d in new[] { Downloads, Desktop, Docs, Pics }) if (d != null && Directory.Exists(d) && !b.panes.Any(p => p.At == d)) b.panes.Add(Pane.New(d)); if (b.panes.Count == 0) b.panes.Add(Pane.New(@"C:\")); O.boards.Add(b); }
             foreach (var i in O.inbox) if (i.at.Kind == DateTimeKind.Utc) i.at = i.at.ToLocalTime();   // 저장할 때 세계 표준시로 바뀐다
             if (O.dirs == null) { O.dirs = new List<string>(); if (Downloads != null) O.dirs.Add(Downloads); }
             if (string.IsNullOrEmpty(O.ps)) O.ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"); if (string.IsNullOrEmpty(O.py)) O.py = Scripts.FindPython() ?? "";
@@ -114,12 +114,16 @@ namespace WDir
         {
             if (NoSave) return;
             try { string f = FileAt, n = f + ".새것"; File.WriteAllText(n, J.Serialize(O), new UTF8Encoding(false)); if (File.Exists(f)) File.Replace(n, f, f + ".이전"); else File.Move(n, f); }
-            catch (Exception e) { if (MainWindow.I != null) MainWindow.I.Toast("설정을 저장하지 못했습니다: " + e.Message); }
+            catch (Exception e) { if (MainWindow.I != null) MainWindow.I.Toast(Tr._("설정을 저장하지 못했습니다: ") + e.Message); }
         }
         public static V Copy<V>(V v) { return J.Deserialize<V>(J.Serialize(v)); }
         public static string Json(object o) { return J.Serialize(o); }
 
         /// 없어진 폴더는 위 폴더로
+        /// 화면에 보이는 경로. 설명서 사진을 찍을 때만 시험 폴더를 흔한 경로(예: C:\Users\User\Documents)로 바꿔 보인다.
+        public static string FakeFrom, FakeTo;
+        public static string Real(string p) { if (FakeFrom == null || string.IsNullOrEmpty(p) || !p.StartsWith(FakeTo, StringComparison.OrdinalIgnoreCase)) return p; return FakeFrom + p.Substring(FakeTo.Length); }
+        public static string Show(string p) { if (FakeFrom == null || string.IsNullOrEmpty(p) || !p.StartsWith(FakeFrom, StringComparison.OrdinalIgnoreCase)) return p; return FakeTo + p.Substring(FakeFrom.Length); }
         /// 드라이브나 네트워크 공유가 있는지(끊긴 USB·네트워크면 거짓)
         public static bool RootThere(string p) { try { string r = Path.GetPathRoot(p); return string.IsNullOrEmpty(r) || Directory.Exists(r); } catch { return false; } }
         public static string Alive(string p) { string s = p; while (!string.IsNullOrEmpty(s) && !Directory.Exists(s)) s = Path.GetDirectoryName(s); return !string.IsNullOrEmpty(s) ? s : Directory.Exists(Desktop) ? Desktop : @"C:\"; }
@@ -131,9 +135,9 @@ namespace WDir
             if (p == null) return ""; if (!(p.Length <= 3 || new[] { Downloads, Desktop, Docs, Pics }.Any(x => Eq(x, p)))) return Base(p); string n; if (names.TryGetValue(p, out n)) return n; var i = new Win.SHFILEINFO(); n = Win.SHGetFileInfo(p, 0, ref i, System.Runtime.InteropServices.Marshal.SizeOf(i), 0x200) != IntPtr.Zero && !string.IsNullOrEmpty(i.name) ? i.name : Base(p); return names[p] = n;
         }
         /// "보관으로", "업무로"
-        public static string To(string n) { int c = n.Length > 0 ? n[n.Length - 1] - 0xac00 : -1; int j = c >= 0 && c < 11172 ? c % 28 : 0; return n + (j != 0 && j != 8 ? "으로" : "로"); }
+        public static string To(string n) { int c = n.Length > 0 ? n[n.Length - 1] - 0xac00 : -1; int j = c >= 0 && c < 11172 ? c % 28 : 0; return n + (j != 0 && j != 8 ? Tr._("으로") : Tr._("로")); }
         public static string Fmt(long b) { if (b < 0) return ""; if (b >= 1L << 30) return (b / (double)(1L << 30)).ToString("0.0") + " GB"; if (b >= 1 << 20) return (b / (double)(1 << 20)).ToString("0.0") + " MB"; return ((b + 1023) / 1024).ToString("#,0") + " KB"; }
-        public static string Ago(DateTime t) { int m = (int)(DateTime.Now - t).TotalMinutes; return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? m / 60 + "시간 전" : m / 1440 + "일 전"; }
+        public static string Ago(DateTime t) { int m = (int)(DateTime.Now - t).TotalMinutes; return m < 1 ? Tr._("방금") : m < 60 ? m + Tr._("분 전") : m < 1440 ? m / 60 + Tr._("시간 전") : m / 1440 + Tr._("일 전"); }
         public static bool Eq(string a, string b) { return string.Equals(a == null ? null : a.TrimEnd('\\'), b == null ? null : b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
     }
 

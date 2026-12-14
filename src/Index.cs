@@ -26,7 +26,7 @@ namespace WDir
         public static SafeFileHandle Volume(string drive, uint flags)
         {
             var h = CreateFile(@"\\.\" + drive, 0x80000000, 7, IntPtr.Zero, 3, flags, IntPtr.Zero);
-            if (h.IsInvalid) throw new IOException(drive + " 열기 실패 " + Marshal.GetLastWin32Error());
+            if (h.IsInvalid) throw new IOException(drive + Tr._(" 열기 실패 ") + Marshal.GetLastWin32Error());
             return h;
         }
     }
@@ -58,7 +58,7 @@ namespace WDir
             var L = new List<long[]>(); long lcn = 0; byte* e = p + max;
             while (p < e && *p != 0)
             {
-                int a = *p & 15, b = *p >> 4; p++; if (a == 0 || a > 8 || b > 8 || p + a + b > e) throw new InvalidDataException("실행 목록");
+                int a = *p & 15, b = *p >> 4; p++; if (a == 0 || a > 8 || b > 8 || p + a + b > e) throw new InvalidDataException(Tr._("실행 목록"));
                 long n = 0, d = 0; for (int i = 0; i < a; i++) n |= (long)p[i] << (8 * i); p += a;
                 for (int i = 0; i < b; i++) d |= (long)p[i] << (8 * i); if (b > 0 && b < 8 && (p[b - 1] & 0x80) != 0) d |= -1L << (8 * b); p += b;
                 lcn += d; L.Add(new[] { b == 0 ? -1 : lcn, n });
@@ -74,7 +74,7 @@ namespace WDir
         }
         static void Read(SafeFileHandle h, long at, byte* b, int n)
         {
-            int got; if (!Native.SetFilePointerEx(h, at, IntPtr.Zero, 0) || !Native.ReadFile(h, b, n, out got, IntPtr.Zero) || got != n) throw new IOException("읽기 실패 " + at);
+            int got; if (!Native.SetFilePointerEx(h, at, IntPtr.Zero, 0) || !Native.ReadFile(h, b, n, out got, IntPtr.Zero) || got != n) throw new IOException(Tr._("읽기 실패 ") + at);
         }
         public static bool JournalInfo(SafeFileHandle h, out long id, out long next)
         {
@@ -89,12 +89,12 @@ namespace WDir
             using (var h = Native.Volume(drive, 0))
             {
                 JournalInfo(h, out v.UsnId, out v.UsnNext);   // 읽기 전 자리를 기억해 두면 읽는 사이 바뀐 것도 놓치지 않는다
-                var d = new byte[96]; int g; if (!Native.DeviceIoControl(h, 0x90064, null, 0, d, 96, out g, IntPtr.Zero)) throw new IOException("NTFS 가 아님");
+                var d = new byte[96]; int g; if (!Native.DeviceIoControl(h, 0x90064, null, 0, d, 96, out g, IntPtr.Zero)) throw new IOException(Tr._("NTFS 가 아님"));
                 v.recSize = BitConverter.ToInt32(d, 48); v.secSize = BitConverter.ToInt32(d, 40); sector = BitConverter.ToInt32(d, 40); cluster = BitConverter.ToInt32(d, 44); record = BitConverter.ToInt32(d, 48); total = BitConverter.ToInt64(d, 56); mft = BitConverter.ToInt64(d, 64);
                 var buf = new byte[Math.Max(cluster, record)];
                 fixed (byte* r = buf)
                 {
-                    Read(h, mft * cluster, r, buf.Length); if (!Fix(r, record, sector)) throw new InvalidDataException("첫 레코드");
+                    Read(h, mft * cluster, r, buf.Length); if (!Fix(r, record, sector)) throw new InvalidDataException(Tr._("첫 레코드"));
                     DataRuns(r, map); var refs = new List<int>();
                     for (byte* a = r + *(ushort*)(r + 20); *(uint*)a != 0xffffffff; a += *(int*)(a + 4))
                     {
@@ -106,8 +106,8 @@ namespace WDir
                     foreach (int rf in refs)
                     {
                         long want = (long)rf * record, at = 0, where = -1; foreach (var m in map) { long n = m[1] * cluster; if (want < at + n) { where = m[0] * cluster + want - at; break; } at += n; }
-                        if (where < 0) throw new InvalidDataException("확장 레코드"); long al = where / cluster * cluster; Read(h, al, r, buf.Length); byte* x = r + (where - al);
-                        if (!Fix(x, record, sector)) throw new InvalidDataException("확장 레코드"); DataRuns(x, map);
+                        if (where < 0) throw new InvalidDataException(Tr._("확장 레코드")); long al = where / cluster * cluster; Read(h, al, r, buf.Length); byte* x = r + (where - al);
+                        if (!Fix(x, record, sector)) throw new InvalidDataException(Tr._("확장 레코드")); DataRuns(x, map);
                     }
                 }
             }

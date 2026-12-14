@@ -18,7 +18,7 @@ namespace WDir
         static void Go(UIElement src, DataObject d, DragDropEffects fx)
         {
             QueryContinueDragEventHandler q = (s, e) => { if (e.EscapePressed) e.Action = DragAction.Cancel; else if ((e.KeyStates & (DragDropKeyStates.LeftMouseButton | DragDropKeyStates.RightMouseButton)) == 0) e.Action = DragAction.Drop; else e.Action = DragAction.Continue; e.Handled = true; };
-            src.QueryContinueDrag += q; MainWindow.I.HideToast(); try { DragDrop.DoDragDrop(src, d, fx); } catch (Exception x) { MainWindow.I.Toast("끌어 놓지 못했습니다: " + x.Message); } finally { src.QueryContinueDrag -= q; Files = null; From = null; FromInbox = Right = false; Item = null; PaneD = null; Order = null; OrderAt = -1; MainWindow.I.DragOver_(); }
+            src.QueryContinueDrag += q; MainWindow.I.HideToast(); try { DragDrop.DoDragDrop(src, d, fx); } catch (Exception x) { MainWindow.I.Toast(Tr._("끌어 놓지 못했습니다: ") + x.Message); } finally { src.QueryContinueDrag -= q; Files = null; From = null; FromInbox = Right = false; Item = null; PaneD = null; Order = null; OrderAt = -1; MainWindow.I.DragOver_(); }
         }
         public static DataObject FileData(IList<string> L) { var d = new DataObject(); var c = new System.Collections.Specialized.StringCollection(); c.AddRange(L.ToArray()); d.SetFileDropList(c); return d; }
         public static void StartFiles(UIElement src, List<string> L, FileList from, bool inbox, bool right, ZipBar zip)
@@ -39,13 +39,13 @@ namespace WDir
             bool c = (e.KeyStates & DragDropKeyStates.ControlKey) != 0, s = (e.KeyStates & DragDropKeyStates.ShiftKey) != 0, a = (e.KeyStates & DragDropKeyStates.AltKey) != 0;
             var w = a || c && s ? DragDropEffects.Link : c ? DragDropEffects.Copy : s ? DragDropEffects.Move : Ops.SameDrive(L[0], to) ? DragDropEffects.Move : DragDropEffects.Copy; if ((e.AllowedEffects & w) == 0) w = (e.AllowedEffects & DragDropEffects.Copy) != 0 ? DragDropEffects.Copy : e.AllowedEffects; return w;
         }
-        public static string Word(DragDropEffects f) { return f == DragDropEffects.Link ? "바로 가기 만들기" : f == DragDropEffects.Copy ? "복사" : "이동"; }
+        public static string Word(DragDropEffects f) { return f == DragDropEffects.Link ? Tr._("바로 가기 만들기") : f == DragDropEffects.Copy ? Tr._("복사") : Tr._("이동"); }
         /// 놓은 뒤 할 일. 옮기기를 우리가 직접 하므로 보낸 쪽에는 "이동"이라고 알리지 않는다(알리면 보낸 쪽이 원본을 지울 수 있다).
         public static void Finish(DragEventArgs e, List<string> L, string to, DragDropEffects how)
         {
             e.Effects = how == DragDropEffects.Copy ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; bool right = Right || Files == null && (Keyboard.PrimaryDevice != null && e.KeyStates.HasFlag(DragDropKeyStates.RightMouseButton)); var M = MainWindow.I; L = L.ToList();
             if (!right) { M.Later(() => M.Put(L, to, how)); return; }
-            M.Later(() => M.Pop(null, "여기에 복사", "", (Action)(() => M.Put(L, to, DragDropEffects.Copy)), "여기로 이동", "", (Action)(() => M.Put(L, to, DragDropEffects.Move)), "여기에 바로 가기 만들기", "", (Action)(() => M.Put(L, to, DragDropEffects.Link)), null, "취소", "", (Action)(() => { })));
+            M.Later(() => M.Pop(null, Tr._("여기에 복사"), "", (Action)(() => M.Put(L, to, DragDropEffects.Copy)), Tr._("여기로 이동"), "", (Action)(() => M.Put(L, to, DragDropEffects.Move)), Tr._("여기에 바로 가기 만들기"), "", (Action)(() => M.Put(L, to, DragDropEffects.Link)), null, Tr._("취소"), "", (Action)(() => { })));
         }
     }
 
@@ -62,8 +62,8 @@ namespace WDir
         readonly System.Windows.Shapes.Rectangle edge;
         public void Show(List<string> files)
         {
-            L = files; un = L.All(Zip.Is); var host = Parent as FrameworkElement; Height = Math.Min(62, Math.Max(30, (host == null ? 160 : host.ActualHeight) * .38)); a.Text = un ? "여기에 놓으면 압축 풀기" : "여기에 놓으면 압축";
-            try { b.Text = un ? (L.Count == 1 ? "'" + Ops.Free(System.IO.Path.GetDirectoryName(L[0]), Zip.Bare(St.Base(L[0]))) + "' 폴더 안에" : L.Count + "개를 각각의 폴더 안에") : Zip.NameFor(L); } catch { b.Text = ""; } b.Visibility = Height < 46 ? Visibility.Collapsed : Visibility.Visible; Paint(false); Visibility = Visibility.Visible; UpdateLayout(); from = Mouse.GetPosition(this); guard = from.X >= 0 && from.Y >= 0 && from.X <= ActualWidth && from.Y <= ActualHeight;
+            L = files; un = L.All(Zip.Is); var host = Parent as FrameworkElement; Height = Math.Min(62, Math.Max(30, (host == null ? 160 : host.ActualHeight) * .38)); a.Text = un ? Tr._("여기에 놓으면 압축 풀기") : Tr._("여기에 놓으면 압축");
+            try { b.Text = un ? (L.Count == 1 ? Tr.F("'{0}' 폴더 안에", "Into folder '{0}'", Ops.Free(System.IO.Path.GetDirectoryName(L[0]), Zip.Bare(St.Base(L[0])))) : L.Count + Tr._("개를 각각의 폴더 안에")) : Zip.NameFor(L); } catch { b.Text = ""; } b.Visibility = Height < 46 ? Visibility.Collapsed : Visibility.Visible; Paint(false); Visibility = Visibility.Visible; UpdateLayout(); from = Mouse.GetPosition(this); guard = from.X >= 0 && from.Y >= 0 && from.X <= ActualWidth && from.Y <= ActualHeight;
         }
         public void Hide() { if (Visibility == Visibility.Visible) Visibility = Visibility.Collapsed; L = null; }
         void Paint(bool on) { dash.Background = on ? C : T.Mix(C, .17); edge.Stroke = on ? T.Clear : C; a.Foreground = b.Foreground = on ? Brushes.White : T.Ink; ico.Stroke = on ? Brushes.White : C; }

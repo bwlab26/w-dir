@@ -16,10 +16,10 @@ namespace WDir
     {
         static readonly string[] Kinds = { ".zip", ".7z", ".rar", ".tar", ".tgz", ".gz", ".alz", ".egg", ".xz", ".txz" };
         public static bool Is(string p) { return Kinds.Contains(Path.GetExtension(p).ToLowerInvariant()) && File.Exists(p); }
-        public static string Bare(string n) { string x = Path.GetFileNameWithoutExtension(n); if (x.EndsWith(".tar", StringComparison.OrdinalIgnoreCase)) x = x.Substring(0, x.Length - 4); x = x.TrimEnd(' ', '.'); return x == "" ? "압축 풀기" : x; }
+        public static string Bare(string n) { string x = Path.GetFileNameWithoutExtension(n); if (x.EndsWith(".tar", StringComparison.OrdinalIgnoreCase)) x = x.Substring(0, x.Length - 4); x = x.TrimEnd(' ', '.'); return x == "" ? Tr._("압축 풀기") : x; }
         public static string NameFor(IList<string> L)
         {
-            string to = Path.GetDirectoryName(L[0]), n = L.Count == 1 ? (Directory.Exists(L[0]) ? St.Base(L[0]) : Bare(St.Base(L[0]))) : Path.GetDirectoryName(to) == null ? "압축" : St.Base(to); return Ops.Free(to, n + ".zip");
+            string to = Path.GetDirectoryName(L[0]), n = L.Count == 1 ? (Directory.Exists(L[0]) ? St.Base(L[0]) : Bare(St.Base(L[0]))) : Path.GetDirectoryName(to) == null ? Tr._("압축") : St.Base(to); return Ops.Free(to, n + ".zip");
         }
 
         /// 파일과 폴더를 원래 있던 폴더에 zip 으로. 만든 파일의 주소를 돌려준다.
@@ -62,11 +62,11 @@ namespace WDir
         /// 압축 파일 이름의 폴더를 만들어 그 안에 푼다. 만든 폴더를 돌려준다.
         public static string Unpack(string p, Job j)
         {
-            string ext = Path.GetExtension(p).ToLowerInvariant(), to = Path.GetDirectoryName(p), dir = Path.Combine(to, Ops.Free(to, Bare(Path.GetFileName(p)))); if (ext == ".alz" || ext == ".egg") throw new NotSupportedException(ext.Substring(1) + " 파일은 W-Dir에서 풀 수 없습니다. 두 번 클릭하면 연결된 압축 프로그램으로 열립니다.");
+            string ext = Path.GetExtension(p).ToLowerInvariant(), to = Path.GetDirectoryName(p), dir = Path.Combine(to, Ops.Free(to, Bare(Path.GetFileName(p)))); if (ext == ".alz" || ext == ".egg") throw new NotSupportedException(ext.Substring(1) + Tr._(" 파일은 W-Dir에서 풀 수 없습니다. 두 번 클릭하면 연결된 압축 프로그램으로 열립니다."));
             string zone = ext == ".zip" ? Zone(p, null) : Zone(p, null); Ops.Own(dir); bool ok = false;
             try
             {
-                if (ext == ".zip") { if (Locked(p)) throw new NotSupportedException("암호가 걸린 압축 파일입니다. 두 번 클릭하면 연결된 압축 프로그램으로 열립니다."); Directory.CreateDirectory(dir); UnZip(p, dir, zone, j); }
+                if (ext == ".zip") { if (Locked(p)) throw new NotSupportedException(Tr._("암호가 걸린 압축 파일입니다. 두 번 클릭하면 연결된 압축 프로그램으로 열립니다.")); Directory.CreateDirectory(dir); UnZip(p, dir, zone, j); }
                 else if (ext == ".gz" && !p.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase)) { Directory.CreateDirectory(dir); Gz(p, Path.Combine(dir, Path.GetFileNameWithoutExtension(p)), j); if (zone != null) Zone(Path.Combine(dir, Path.GetFileNameWithoutExtension(p)), zone); }
                 else { Directory.CreateDirectory(dir); Tar(p, dir, j); Level(dir); if (zone != null) foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)) Zone(f, zone); }
                 ok = true; return dir;
@@ -81,7 +81,7 @@ namespace WDir
                 int cut = same && only != null && string.Equals(only, Bare(Path.GetFileName(p)), StringComparison.OrdinalIgnoreCase) ? only.Length + 1 : 0; j.Total = z.Entries.Sum(e => e.Length); var buf = new byte[1 << 17];
                 foreach (var e in z.Entries)
                 {
-                    j.Check(); string n = e.FullName.Replace('\\', '/').TrimStart('/'); n = n.Length >= cut ? n.Substring(cut) : ""; if (n == "") continue; n = Safe(n); string dst = Path.GetFullPath(Path.Combine(dir, n)); if (!dst.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("압축 파일 안의 경로가 폴더 밖을 가리켜 멈췄습니다: " + e.FullName);
+                    j.Check(); string n = e.FullName.Replace('\\', '/').TrimStart('/'); n = n.Length >= cut ? n.Substring(cut) : ""; if (n == "") continue; n = Safe(n); string dst = Path.GetFullPath(Path.Combine(dir, n)); if (!dst.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(Tr._("압축 파일 안의 경로가 폴더 밖을 가리켜 멈췄습니다: ") + e.FullName);
                     if (n.EndsWith("\\")) { Directory.CreateDirectory(dst); continue; } Directory.CreateDirectory(Path.GetDirectoryName(dst)); if (File.Exists(dst)) dst = Path.Combine(Path.GetDirectoryName(dst), Ops.Free(Path.GetDirectoryName(dst), Path.GetFileName(dst)));
                     using (var r = e.Open()) using (var w = new FileStream(dst, FileMode.CreateNew)) for (int k; (k = r.Read(buf, 0, buf.Length)) > 0;) { w.Write(buf, 0, k); j.Done += k; j.Check(); }
                     try { File.SetLastWriteTime(dst, e.LastWriteTime.LocalDateTime); } catch { } if (zone != null) Zone(dst, zone);
@@ -94,7 +94,7 @@ namespace WDir
         static void Tar(string p, string dir, Job j)
         {
             var i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "tar.exe"), "-x -f \"" + p + "\" -C \"" + dir + "\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardInput = true };
-            using (var q = Process.Start(i)) { q.StandardInput.Close(); var err = new StringBuilder(); q.ErrorDataReceived += (s, e) => { if (e.Data != null && err.Length < 2000) err.AppendLine(e.Data); }; q.BeginErrorReadLine(); while (!q.WaitForExit(100)) if (j.Stop) { try { q.Kill(); q.WaitForExit(3000); } catch { } throw new OperationCanceledException(); } q.WaitForExit(); string t = err.ToString(); if (q.ExitCode != 0) throw new InvalidDataException(t.IndexOf("assphrase", StringComparison.Ordinal) >= 0 || t.IndexOf("ncrypt", StringComparison.Ordinal) >= 0 ? "암호가 걸린 압축 파일입니다. 두 번 클릭하면 연결된 압축 프로그램으로 열립니다." : "압축 파일을 끝까지 풀지 못했습니다. 파일이 깨졌거나 지원하지 않는 형식입니다."); }
+            using (var q = Process.Start(i)) { q.StandardInput.Close(); var err = new StringBuilder(); q.ErrorDataReceived += (s, e) => { if (e.Data != null && err.Length < 2000) err.AppendLine(e.Data); }; q.BeginErrorReadLine(); while (!q.WaitForExit(100)) if (j.Stop) { try { q.Kill(); q.WaitForExit(3000); } catch { } throw new OperationCanceledException(); } q.WaitForExit(); string t = err.ToString(); if (q.ExitCode != 0) throw new InvalidDataException(t.IndexOf("assphrase", StringComparison.Ordinal) >= 0 || t.IndexOf("ncrypt", StringComparison.Ordinal) >= 0 ? Tr._("암호가 걸린 압축 파일입니다. 두 번 클릭하면 연결된 압축 프로그램으로 열립니다.") : Tr._("압축 파일을 끝까지 풀지 못했습니다. 파일이 깨졌거나 지원하지 않는 형식입니다.")); }
         }
         /// 안에 같은 이름의 폴더 하나만 있으면 한 겹 벗긴다
         static void Level(string dir)
@@ -106,7 +106,7 @@ namespace WDir
         {
             using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                int n = (int)Math.Min(f.Length, 66000); var b = new byte[n]; f.Seek(-n, SeekOrigin.End); for (int g = 0, k; g < n && (k = f.Read(b, g, n - g)) > 0;) g += k; int e = n - 22; while (e >= 0 && BitConverter.ToUInt32(b, e) != 0x06054b50) e--; if (e < 0) throw new InvalidDataException("zip 파일이 아니거나 깨졌습니다.");
+                int n = (int)Math.Min(f.Length, 66000); var b = new byte[n]; f.Seek(-n, SeekOrigin.End); for (int g = 0, k; g < n && (k = f.Read(b, g, n - g)) > 0;) g += k; int e = n - 22; while (e >= 0 && BitConverter.ToUInt32(b, e) != 0x06054b50) e--; if (e < 0) throw new InvalidDataException(Tr._("zip 파일이 아니거나 깨졌습니다."));
                 long at = BitConverter.ToUInt32(b, e + 16); int cnt = BitConverter.ToUInt16(b, e + 10); if (at == 0xffffffff) return false; f.Position = at; var r = new BinaryReader(f); for (int i = 0; i < Math.Min(cnt, 200) && f.Position + 46 <= f.Length; i++) { var h = r.ReadBytes(46); if (BitConverter.ToUInt32(h, 0) != 0x02014b50) break; if ((h[8] & 1) != 0) return true; f.Position += BitConverter.ToUInt16(h, 28) + BitConverter.ToUInt16(h, 30) + BitConverter.ToUInt16(h, 32); } return false;
             }
         }

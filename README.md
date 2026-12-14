@@ -6,9 +6,9 @@ A Windows file manager that keeps several folders open side by side on one scree
 
 It is built for everyday office work: catch the files, screenshots and text you produce while working, then drag them where they belong.
 
-![W-Dir main screen](docs/main.png)
+![W-Dir main screen](docs/img/en/1-main.png)
 
-> The interface is in Korean. Most actions follow standard Windows conventions (drag and drop, Ctrl+C/X/V, F2, Delete, right-click menu), so the tool is usable without reading the labels.
+The interface is available in English and Korean (Settings → Language). New to W-Dir? See the **[illustrated guide](docs/GUIDE.md)**.
 
 ## Download
 
@@ -38,7 +38,7 @@ It is built for everyday office work: catch the files, screenshots and text you 
 - Query syntax: `test*.hwp` (`*` any text), `?` (one character), `-(temp backup)` (exclude names containing any of these), `"words with spaces"`.
 - Type in a list to jump to a name. Korean initial consonants (choseong) work too.
 
-![In-pane search and drop-to-zip](docs/zip-and-find.png)
+![In-pane search and drop-to-zip](docs/img/en/2-find-and-zip.png)
 
 **Tidy up what work produces**
 - **New files**: files that arrive in a watched folder (e.g. Downloads) are listed on the left. Drag them into a pane.

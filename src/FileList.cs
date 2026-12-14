@@ -16,7 +16,7 @@ namespace WDir
     public static class Vw
     {
         public static readonly string[] All = { "xl", "lg", "md", "sm", "det", "tile", "cont" };
-        public static string Name(string v) { switch (v) { case "xl": return "아주 큰 아이콘"; case "lg": return "큰 아이콘"; case "md": return "보통 아이콘"; case "sm": return "작은 아이콘"; case "tile": return "타일"; case "cont": return "내용"; default: return "자세히"; } }
+        public static string Name(string v) { switch (v) { case "xl": return Tr._("아주 큰 아이콘"); case "lg": return Tr._("큰 아이콘"); case "md": return Tr._("보통 아이콘"); case "sm": return Tr._("작은 아이콘"); case "tile": return Tr._("타일"); case "cont": return Tr._("내용"); default: return Tr._("자세히"); } }
         /// Ctrl+휠: 자세히 → 작은 → 보통 → 큰 → 아주 큰
         public static string Step(string v, bool bigger) { var L = new[] { "det", "sm", "md", "lg", "xl" }; int i = Array.IndexOf(L, v); if (i < 0) i = 0; return L[Math.Max(0, Math.Min(L.Length - 1, i + (bigger ? 1 : -1)))]; }
     }
@@ -91,7 +91,7 @@ namespace WDir
                     if (at >= 0 && !into) { var g = t.BuildHighlightGeometry(p, at, Math.Min(Bright.Length, n.Length - at)); if (g != null) dc.DrawGeometry(T.Yellow, null, g); } dc.DrawText(t, p);
                     if (!Hunt && e.Rel != "") { double x = p.X + t.Width + 8, m = 8 + l.Name - x - 6; if (m > 24) { var r = T.Ft(e.Rel, 12, mute, false, m); dc.DrawText(r, new Point(x, Math.Round(y + (RowH - r.Height) / 2) + 1)); } }
                 }
-                if (Hunt && l.At > 30) { var r = T.Ft(e.Rel, 13, mute, false, l.At - 12); dc.DrawText(r, new Point(l.AtX, Math.Round(y + (RowH - r.Height) / 2))); }
+                if (Hunt && l.At > 30) { var r = T.Ft(St.Show(e.Rel), 13, mute, false, l.At - 12); dc.DrawText(r, new Point(l.AtX, Math.Round(y + (RowH - r.Height) / 2))); }
                 if (l.Date > 0 && e.Time.Year > 1) { var r = T.Ft(e.Time.ToString("yy.MM.dd"), 12.5, mute, false, l.Date); dc.DrawText(r, new Point(l.DateX, Math.Round(y + (RowH - r.Height) / 2))); }
                 if (l.Size > 0 && !e.Dir) { var r = T.Ft(St.Fmt(e.Size), 12.5, mute, false, -1); dc.DrawText(r, new Point(l.SizeX + l.Size - r.Width, Math.Round(y + (RowH - r.Height) / 2))); }
                 if (dim) dc.Pop();
@@ -121,7 +121,7 @@ namespace WDir
                     double x = p.X, y = p.Y + t.Height + 3, right = view == "cont" && r.Width > 520 ? 190 : 0, m = r.Right - x - 10 - right; string kind = Icons.Type(e.Path, e.Dir); if (e.Rel != "") kind = view == "cont" ? kind + " · " + e.Rel : kind;
                     var k1 = T.Ft(kind, 12.5, mute, false, m); dc.DrawText(k1, new Point(x, y));
                     if (view == "tile" && !e.Dir && e.Size >= 0) dc.DrawText(T.Ft(St.Fmt(e.Size), 12.5, mute, false, m), new Point(x, y + k1.Height + 1));
-                    if (right > 0) { double rx = r.Right - right; if (e.Time.Year > 1) dc.DrawText(T.Ft("수정한 날짜: " + e.Time.ToString("yy.MM.dd HH:mm"), 12.5, mute, false, right - 12), new Point(rx, p.Y + 1)); if (!e.Dir && e.Size >= 0) dc.DrawText(T.Ft("크기: " + St.Fmt(e.Size), 12.5, mute, false, right - 12), new Point(rx, y)); }
+                    if (right > 0) { double rx = r.Right - right; if (e.Time.Year > 1) dc.DrawText(T.Ft(Tr._("수정한 날짜: ") + e.Time.ToString("yy.MM.dd HH:mm"), 12.5, mute, false, right - 12), new Point(rx, p.Y + 1)); if (!e.Dir && e.Size >= 0) dc.DrawText(T.Ft(Tr._("크기: ") + St.Fmt(e.Size), 12.5, mute, false, right - 12), new Point(rx, y)); }
                 }
             }
             if (dim) dc.Pop();
@@ -150,7 +150,7 @@ namespace WDir
         {
             var p = e.GetPosition(body); bool L = e.LeftButton == MouseButtonState.Pressed && body.IsMouseCaptured, R = rightDown && e.RightButton == MouseButtonState.Pressed; if (banding) { Band(p); return; }
             if ((L || R) && (Math.Abs(p.X - down.X) > 4 || Math.Abs(p.Y - down.Y) > 4)) { if (downAt >= 0 && onName && Sel.Contains(Items[downAt].Path)) { maybe = false; rightDown = false; downAt = -1; body.ReleaseMouseCapture(); if (DragOut != null) DragOut(R); return; } if (L && !(downAt >= 0 && onName)) { banding = true; auto.Start(); Band(p); } return; }
-            int i = At(p); if (i != hover) { hover = i; string t = i < 0 ? null : Items[i].Name; if (t != tip) { tip = t; body.ToolTip = null; if (t != null && view != "det") { var x = Items[i]; body.ToolTip = x.Name + (x.Dir || x.Size < 0 ? "" : "\n크기: " + St.Fmt(x.Size)) + (x.Time.Year > 1 ? "\n수정한 날짜: " + x.Time.ToString("yyyy-MM-dd HH:mm") : ""); } else if (t != null && T.Ft(Items[i].Show(), 14, T.Ink, false, -1).Width > Columns(ActualWidth, Hunt).Name - 32) body.ToolTip = Hunt ? Items[i].Path : t; } body.InvalidateVisual(); }
+            int i = At(p); if (i != hover) { hover = i; string t = i < 0 ? null : Items[i].Name; if (t != tip) { tip = t; body.ToolTip = null; if (t != null && view != "det") { var x = Items[i]; body.ToolTip = x.Name + (x.Dir || x.Size < 0 ? "" : Tr._("\n크기: ") + St.Fmt(x.Size)) + (x.Time.Year > 1 ? Tr._("\n수정한 날짜: ") + x.Time.ToString("yyyy-MM-dd HH:mm") : ""); } else if (t != null && T.Ft(Items[i].Show(), 14, T.Ink, false, -1).Width > Columns(ActualWidth, Hunt).Name - 32) body.ToolTip = Hunt ? Items[i].Path : t; } body.InvalidateVisual(); }
         }
         void UpM(object s, MouseButtonEventArgs e) { if (maybe && downAt >= 0 && downAt < Items.Count) { string k = Items[downAt].Path; Sel.Clear(); Sel.Add(k); Anchor = Cur = k; Changed(); } maybe = false; downAt = -1; EndBand(); body.ReleaseMouseCapture(); }
         void EndBand() { if (!banding) return; banding = false; auto.Stop(); body.InvalidateVisual(); }

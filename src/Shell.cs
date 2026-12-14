@@ -55,15 +55,15 @@ namespace WDir
                 if (thumbs.TryGetValue(key, out s)) { has = true; return s; } has = false; if (!tpend.Add(key)) return null;
                 tjobs.Push(() => { bool go = want(path); BitmapSource r = null; if (go) try { r = Big(path, px, 0); } catch { } lock (tl) { tpend.Remove(key); if (go) { if (tbytes > 160L << 20) { thumbs.Clear(); tbytes = 0; } thumbs[key] = r; if (r != null) tbytes += (long)r.PixelWidth * r.PixelHeight * 4; } } Application.Current.Dispatcher.BeginInvoke(ready); });
             }
-            if (tw == null) { tw = new Thread(() => { while (true) { Action j = null; lock (tl) if (tjobs.Count > 0) j = tjobs.Pop(); if (j == null) { tgo.WaitOne(); continue; } try { j(); } catch { } } }) { IsBackground = true, Name = "미리 보기" }; tw.SetApartmentState(ApartmentState.STA); tw.Start(); }
+            if (tw == null) { tw = new Thread(() => { while (true) { Action j = null; lock (tl) if (tjobs.Count > 0) j = tjobs.Pop(); if (j == null) { tgo.WaitOne(); continue; } try { j(); } catch { } } }) { IsBackground = true, Name = Tr._("미리 보기") }; tw.SetApartmentState(ApartmentState.STA); tw.Start(); }
             tgo.Set(); return null;
         }
         static readonly ConcurrentDictionary<string, string> types = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         /// 탐색기의 "유형"(예: PDF 문서)
         public static string Type(string path, bool dir)
         {
-            if (dir) return "파일 폴더"; string ext = Path.GetExtension(path);
-            return types.GetOrAdd(ext, x => { var i = new Win.SHFILEINFO(); Win.SHGetFileInfo("x" + x, 0x80, ref i, Marshal.SizeOf(i), 0x410); return !string.IsNullOrWhiteSpace(i.type) ? i.type.Trim() : x == "" ? "파일" : x.TrimStart('.').ToUpperInvariant() + " 파일"; });
+            if (dir) return Tr._("파일 폴더"); string ext = Path.GetExtension(path);
+            return types.GetOrAdd(ext, x => { var i = new Win.SHFILEINFO(); Win.SHGetFileInfo("x" + x, 0x80, ref i, Marshal.SizeOf(i), 0x410); return !string.IsNullOrWhiteSpace(i.type) ? i.type.Trim() : x == "" ? Tr._("파일") : x.TrimStart('.').ToUpperInvariant() + Tr._(" 파일"); });
         }
         /// flags 4 는 아이콘만, 0 은 미리 보기가 있으면 미리 보기
         public static BitmapSource Big(string parse, int px, int flags = 4)
@@ -113,7 +113,7 @@ namespace WDir
             foreach (var f in files)
             {
                 var g = new Guid("b63ea76d-1f85-456f-a19c-48159efa858b"); IntPtr arr; uint pid; Marshal.ThrowExceptionForHR(SHCreateShellItemArrayFromShellItem(Win.Item(f), ref g, out arr));
-                try { if (m.ActivateForFile(a.id, arr, null, out pid) < 0) throw new IOException(a.n + "은(는) 이 파일을 받아 열지 못합니다."); } finally { Marshal.Release(arr); }
+                try { if (m.ActivateForFile(a.id, arr, null, out pid) < 0) throw new IOException(a.n + Tr._("은(는) 이 파일을 받아 열지 못합니다.")); } finally { Marshal.Release(arr); }
             }
         }
         static string Target(string id)
@@ -141,7 +141,7 @@ namespace WDir
         }
         public static string Shortcut(string target, string dir)
         {
-            string p = Path.Combine(dir, Ops.Free(dir, St.Base(target).Replace(":", "") + " - 바로 가기.lnk")); var l = Com.Call(Com.New("WScript.Shell"), "CreateShortcut", p); Com.Set(l, "TargetPath", target); Com.Set(l, "WorkingDirectory", Path.GetDirectoryName(target) ?? ""); Com.Call(l, "Save"); return p;
+            string p = Path.Combine(dir, Ops.Free(dir, St.Base(target).Replace(":", "") + Tr._(" - 바로 가기.lnk"))); var l = Com.Call(Com.New("WScript.Shell"), "CreateShortcut", p); Com.Set(l, "TargetPath", target); Com.Set(l, "WorkingDirectory", Path.GetDirectoryName(target) ?? ""); Com.Call(l, "Save"); return p;
         }
         /// 윈도우 탐색기의 우클릭 메뉴. 같은 폴더의 것들만 받고, 아니면 거짓.
         /// top: 맨 위에 붙일 W-Dir 항목. mine: W-Dir가 대신 할 동사(delete, rename, copy, cut, open 등)를 받아 처리했으면 참.

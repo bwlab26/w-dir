@@ -176,15 +176,15 @@ namespace WDir
             var p = new NamedPipeClientStream(".", name, PipeAccessRights.ReadWrite, PipeOptions.None, TokenImpersonationLevel.Anonymous, HandleInheritability.None);
             try
             {
-                p.Connect(8000); uint is_; if (!GetNamedPipeServerProcessId(p.SafePipeHandle, out is_) || is_ != pid) throw Over("다른 프로그램이 검색 서비스인 척해서 연결을 끊었습니다.");
-                lock (lk) { pipe = p; r = new BinaryReader(new BufferedStream(p, 1 << 16), Encoding.UTF8); w = new BinaryWriter(new BufferedStream(p, 1 << 12), Encoding.UTF8); w.Write((byte)'H'); w.Flush(); if (r.ReadInt32() != IndexHost.Proto) throw Over("W-Dir가 바뀌어 검색 서비스도 한 번 업데이트해야 합니다."); }
+                p.Connect(8000); uint is_; if (!GetNamedPipeServerProcessId(p.SafePipeHandle, out is_) || is_ != pid) throw Over(Tr._("다른 프로그램이 검색 서비스인 척해서 연결을 끊었습니다."));
+                lock (lk) { pipe = p; r = new BinaryReader(new BufferedStream(p, 1 << 16), Encoding.UTF8); w = new BinaryWriter(new BufferedStream(p, 1 << 12), Encoding.UTF8); w.Write((byte)'H'); w.Flush(); if (r.ReadInt32() != IndexHost.Proto) throw Over(Tr._("W-Dir가 바뀌어 검색 서비스도 한 번 업데이트해야 합니다.")); }
             }
             catch { p.Dispose(); throw; }
         }
         void Connect()
         {
             bool admin = Svc.Admin;
-            if (Svc.Installed) try { Open(Svc.Pipe, Svc.Run()); Via = "service"; return; } catch (Exception e) { var x = e as System.ComponentModel.Win32Exception; if (!admin) { if (e is UnauthorizedAccessException || x != null && x.NativeErrorCode == 5) throw Over("검색 서비스를 다른 사용자가 설치했습니다. 이 계정에서도 한 번 켜야 합니다."); if (x != null && x.NativeErrorCode == 1058) throw Over("검색 서비스가 사용 안 함으로 바뀌어 있습니다."); throw; } }
+            if (Svc.Installed) try { Open(Svc.Pipe, Svc.Run()); Via = "service"; return; } catch (Exception e) { var x = e as System.ComponentModel.Win32Exception; if (!admin) { if (e is UnauthorizedAccessException || x != null && x.NativeErrorCode == 5) throw Over(Tr._("검색 서비스를 다른 사용자가 설치했습니다. 이 계정에서도 한 번 켜야 합니다.")); if (x != null && x.NativeErrorCode == 1058) throw Over(Tr._("검색 서비스가 사용 안 함으로 바뀌어 있습니다.")); throw; } }
             if (!admin) throw Over(""); string name = "W-Dir-" + Guid.NewGuid().ToString("N");
             using (var p = Process.Start(new ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location, "--index " + name) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory })) Open(name, p.Id); Via = "helper";
         }
@@ -200,7 +200,7 @@ namespace WDir
                     return;
                 }
                 catch (InvalidOperationException e) { if (me == run) Set("off", e.Message); return; }
-                catch (Exception e) { try { if (pipe != null) pipe.Dispose(); } catch { } why = e is IOException ? "검색 서비스와 연결이 끊겼습니다." : e.Message; }
+                catch (Exception e) { try { if (pipe != null) pipe.Dispose(); } catch { } why = e is IOException ? Tr._("검색 서비스와 연결이 끊겼습니다.") : e.Message; }
                 if (me != run) return; if ((DateTime.Now - t0).TotalSeconds > 60) bad = 0; if (++bad > 3) { Set("off", why); return; } Ready = false; Tell(); Thread.Sleep(400 * bad);   // 잠깐 끊긴 것이면 다시 잇는다
             }
         }

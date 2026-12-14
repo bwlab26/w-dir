@@ -60,8 +60,8 @@ namespace WDir
                 for (; ; )
                 {
                     var st = Look(s); if (st.State == 4) { pid = st.Pid; return; }
-                    if (st.State == 1) { if (asked) throw new IOException("검색 서비스가 켜지자마자 멈췄습니다."); if (!StartService(s, 0, IntPtr.Zero)) { if (Marshal.GetLastWin32Error() != 1056) throw Err(); } asked = Look(s).State != 1; }
-                    if (DateTime.Now > end) throw new IOException("검색 서비스가 응답하지 않습니다."); Thread.Sleep(50);
+                    if (st.State == 1) { if (asked) throw new IOException(Tr._("검색 서비스가 켜지자마자 멈췄습니다.")); if (!StartService(s, 0, IntPtr.Zero)) { if (Marshal.GetLastWin32Error() != 1056) throw Err(); } asked = Look(s).State != 1; }
+                    if (DateTime.Now > end) throw new IOException(Tr._("검색 서비스가 응답하지 않습니다.")); Thread.Sleep(50);
                 }
             }); return pid;
         }
@@ -96,11 +96,11 @@ namespace WDir
                 // 관리자만 쓸 수 있는 자리에 둔다. 사용자가 고칠 수 있는 자리의 파일을 서비스로 돌리면 다른 프로그램이 바꿔치기할 수 있다.
                 var sec = new DirectorySecurity(); sec.SetSecurityDescriptorSddlForm("O:BAG:SYD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)"); Directory.CreateDirectory(Dir); if ((File.GetAttributes(Dir) & FileAttributes.ReparsePoint) != 0) throw new Win32Exception(4390); Directory.SetAccessControl(Dir, sec);
                 string t = Exe + ".new"; File.Copy(Assembly.GetExecutingAssembly().Location, t, true); Erase(Exe); File.Move(t, Exe); var fs = new FileSecurity(); fs.SetSecurityDescriptorSddlForm("O:BAG:SYD:AI"); File.SetAccessControl(Exe, fs);
-                string cmd = "\"" + Exe + "\" --service " + string.Join(" ", ids), show = "W-Dir 검색";
+                string cmd = "\"" + Exe + "\" --service " + string.Join(" ", ids), show = Tr._("W-Dir 검색");
                 if (s == IntPtr.Zero) { s = CreateService(m, Name, show, 0xf01ff, 0x10, 3, 1, cmd, null, IntPtr.Zero, null, null, null); Must(s != IntPtr.Zero); made = true; } else Must(ChangeServiceConfig(s, 0x10, 3, 1, cmd, null, IntPtr.Zero, null, "LocalSystem", "", show));
                 try
                 {
-                    Say(s, 1, "W-Dir의 PC 전체 검색에 쓰는 파일 이름 목록을 만듭니다. W-Dir를 쓰는 동안만 실행됩니다.");
+                    Say(s, 1, Tr._("W-Dir의 PC 전체 검색에 쓰는 파일 이름 목록을 만듭니다. W-Dir를 쓰는 동안만 실행됩니다."));
                     Say(s, 6, "SeChangeNotifyPrivilege\0");    // 이 권한만 남기고 모두 버린다
                     var sd = new RawSecurityDescriptor("D:(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCLCSWLORC;;;IU)" + string.Concat(ids.Select(x => "(A;;CCLCSWRPLORC;;;" + x + ")"))); var b = new byte[sd.BinaryLength]; sd.GetBinaryForm(b, 0); Must(SetServiceObjectSecurity(s, 4, b));
                 }
@@ -119,7 +119,7 @@ namespace WDir
             {
                 using (var p = Process.Start(new ProcessStartInfo(exe ?? Assembly.GetExecutingAssembly().Location, args) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Environment.SystemDirectory })) { p.WaitForExit(); return p.ExitCode == 0 ? null : new Win32Exception(p.ExitCode).Message; }
             }
-            catch (Win32Exception e) { return e.NativeErrorCode == 1223 ? "허용하지 않아 그만두었습니다." : e.Message; }
+            catch (Win32Exception e) { return e.NativeErrorCode == 1223 ? Tr._("허용하지 않아 그만두었습니다.") : e.Message; }
         }
     }
 

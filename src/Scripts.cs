@@ -17,25 +17,25 @@ namespace WDir
             get
             {
                 byte[] b; lock (raw) b = raw.ToArray(); string s; if (utf) s = Encoding.UTF8.GetString(b); else try { s = new UTF8Encoding(false, true).GetString(b); } catch { s = Encoding.GetEncoding(949).GetString(b); }
-                return s.TrimEnd() + (tooBig ? "\n… 출력이 너무 길어 여기까지만 보입니다." : "") + (extra == "" ? "" : "\n" + extra).TrimStart(s.Trim() == "" ? '\n' : '\0');
+                return s.TrimEnd() + (tooBig ? Tr._("\n… 출력이 너무 길어 여기까지만 보입니다.") : "") + (extra == "" ? "" : "\n" + extra).TrimStart(s.Trim() == "" ? '\n' : '\0');
             }
         }
-        public string Last { get { var L = Text.Split('\n').Select(x => x.Trim()).Where(x => x != "").ToList(); return L.Count == 0 ? (State == "run" ? "" : "출력 없음") : L[L.Count - 1]; } }
+        public string Last { get { var L = Text.Split('\n').Select(x => x.Trim()).Where(x => x != "").ToList(); return L.Count == 0 ? (State == "run" ? "" : Tr._("출력 없음")) : L[L.Count - 1]; } }
         static string Clean(string a) { return (a ?? "").Replace("\r", " ").Replace("\n", " ").Trim(); }
 
         public void Start(Action changed)
         {
             string ext = System.IO.Path.GetExtension(Path).ToLowerInvariant(), a = Clean(Args), q = "\"" + Path + "\""; ProcessStartInfo i;
-            if (ext == ".py" || ext == ".pyw") { if (!File.Exists(St.O.py)) { Fail("파이썬을 찾을 수 없습니다. 설정에서 python.exe 경로를 지정해 주세요.", changed); return; } i = new ProcessStartInfo(St.O.py, "-u " + q + " " + a); i.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8"; utf = true; }
-            else if (ext == ".ps1") { if (!File.Exists(St.O.ps)) { Fail("파워쉘을 찾을 수 없습니다. 설정에서 경로를 지정해 주세요.", changed); return; } i = new ProcessStartInfo(St.O.ps, "-NoProfile -NonInteractive -File " + q + " " + a); }
+            if (ext == ".py" || ext == ".pyw") { if (!File.Exists(St.O.py)) { Fail(Tr._("파이썬을 찾을 수 없습니다. 설정에서 python.exe 경로를 지정해 주세요."), changed); return; } i = new ProcessStartInfo(St.O.py, "-u " + q + " " + a); i.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8"; utf = true; }
+            else if (ext == ".ps1") { if (!File.Exists(St.O.ps)) { Fail(Tr._("파워쉘을 찾을 수 없습니다. 설정에서 경로를 지정해 주세요."), changed); return; } i = new ProcessStartInfo(St.O.ps, "-NoProfile -NonInteractive -File " + q + " " + a); }
             else i = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /s /c \"" + q + " " + a + "\"");
             i.UseShellExecute = false; i.CreateNoWindow = true; i.RedirectStandardInput = i.RedirectStandardOutput = i.RedirectStandardError = true; i.WorkingDirectory = System.IO.Path.GetDirectoryName(Path);
-            try { proc = Process.Start(i); proc.StandardInput.Close(); } catch (Exception e) { Fail("실행하지 못했습니다: " + e.Message, changed); return; }
+            try { proc = Process.Start(i); proc.StandardInput.Close(); } catch (Exception e) { Fail(Tr._("실행하지 못했습니다: ") + e.Message, changed); return; }
             var w = Stopwatch.StartNew(); var A = Pump(proc.StandardOutput.BaseStream, changed); var B = Pump(proc.StandardError.BaseStream, changed);
             new Thread(() =>
             {
                 proc.WaitForExit(); A.Join(2000); B.Join(2000); Sec = w.Elapsed.TotalSeconds; if (State == "run") State = proc.ExitCode == 0 ? "ok" : "bad";
-                if (State == "bad" && ext == ".ps1" && (Text.Contains("PSSecurityException") || Text.Contains("UnauthorizedAccess"))) extra = "\n윈도우의 파워쉘 실행 정책이 이 스크립트를 막았습니다. W-Dir는 이 설정을 바꾸지 않습니다.\n직접 허용하려면 파워쉘에서: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned"; changed();
+                if (State == "bad" && ext == ".ps1" && (Text.Contains("PSSecurityException") || Text.Contains("UnauthorizedAccess"))) extra = Tr._("\n윈도우의 파워쉘 실행 정책이 이 스크립트를 막았습니다. W-Dir는 이 설정을 바꾸지 않습니다.\n직접 허용하려면 파워쉘에서: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned"); changed();
             }) { IsBackground = true }.Start();
         }
         void Fail(string s, Action changed) { State = "bad"; extra = s; changed(); }

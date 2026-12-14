@@ -51,8 +51,8 @@ namespace WDir
         public static bool Inside(string child, string parent) { return (child.TrimEnd('\\') + "\\").StartsWith(parent.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase); }
         public static string BadName(string n)
         {
-            if (string.IsNullOrWhiteSpace(n)) return "이름을 적어 주세요."; if (n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return "이름에 \\ / : * ? \" < > | 는 쓸 수 없습니다.";
-            if (n.EndsWith(".") || n.EndsWith(" ")) return "이름 끝에는 점이나 빈칸을 쓸 수 없습니다."; return null;
+            if (string.IsNullOrWhiteSpace(n)) return Tr._("이름을 적어 주세요."); if (n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return Tr._("이름에 \\ / : * ? \" < > | 는 쓸 수 없습니다.");
+            if (n.EndsWith(".") || n.EndsWith(" ")) return Tr._("이름 끝에는 점이나 빈칸을 쓸 수 없습니다."); return null;
         }
 
         sealed class Sink : IFileOperationProgressSink
@@ -96,15 +96,15 @@ namespace WDir
             foreach (var p in paths)
             {
                 if (!There(p)) continue; string d = Path.GetDirectoryName(p); if (d == null) continue;
-                if (Directory.Exists(p) && Inside(to, p)) { r.Error = "폴더를 자기 안으로 옮길 수 없습니다."; continue; }
-                if (move && string.Equals(d.TrimEnd('\\'), to.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) { r.Error = "이미 그 폴더에 있습니다."; continue; }
+                if (Directory.Exists(p) && Inside(to, p)) { r.Error = Tr._("폴더를 자기 안으로 옮길 수 없습니다."); continue; }
+                if (move && string.Equals(d.TrimEnd('\\'), to.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) { r.Error = Tr._("이미 그 폴더에 있습니다."); continue; }
                 string n = Free(to, Path.GetFileName(p)), n0 = n; for (int i = 2; !taken.Add(n); i++) { string x = Directory.Exists(p) ? "" : Path.GetExtension(n0); n = Free(to, n0.Substring(0, n0.Length - x.Length) + " (" + i + ")" + x); }
                 jobs.Add(new[] { p, to, n }); Own(Path.Combine(to, n));
             }
             if (jobs.Count == 0) return r; bool ab; var s = Perform(move ? "move" : "copy", jobs, out ab); r.Aborted = ab;
             foreach (var j in jobs) { string dst = Path.Combine(to, j[2]); if (There(dst) && (!move || !There(j[0]))) r.Moved.Add(new KeyValuePair<string, string>(j[0], dst)); }
-            r.Error = r.Moved.Count == jobs.Count && s.Bad >= 0 && !ab ? r.Error : ab ? "중지했습니다." : "일부를 " + (move ? "이동" : "복사") + "하지 못했습니다.";
-            if (remember && r.Moved.Count > 0) { var L = r.Moved; Remember(new Step { Say = (move ? "이동" : "복사") + "을 되돌렸습니다.", Undo = () => { if (move) Back(L); else Must(Trash(L.ConvertAll(x => x.Value), false)); } }); }
+            r.Error = r.Moved.Count == jobs.Count && s.Bad >= 0 && !ab ? r.Error : ab ? Tr._("중지했습니다.") : (move ? Tr.F("일부를 이동하지 못했습니다.", "Couldn't move some items.") : Tr.F("일부를 복사하지 못했습니다.", "Couldn't copy some items."));
+            if (remember && r.Moved.Count > 0) { var L = r.Moved; Remember(new Step { Say = (move ? Tr._("이동") : Tr._("복사")) + Tr._("을 되돌렸습니다."), Undo = () => { if (move) Back(L); else Must(Trash(L.ConvertAll(x => x.Value), false)); } }); }
             return r;
         }
         /// 옮긴 것을 원래 자리로
@@ -113,7 +113,7 @@ namespace WDir
             var jobs = new List<string[]>();
             foreach (var m in L) { if (!There(m.Value)) continue; string d = Path.GetDirectoryName(m.Key); if (!Directory.Exists(d)) Directory.CreateDirectory(d); string n = Free(d, Path.GetFileName(m.Key)); Own(Path.Combine(d, n)); jobs.Add(new[] { m.Value, d, n }); }
             bool ab = false; if (jobs.Count > 0) Perform("move", jobs, out ab);
-            int bad = 0; foreach (var m in L) if (There(m.Value) || !There(m.Key)) bad++; if (bad > 0) throw new IOException(ab ? "중지했습니다." : bad + "개는 원래 자리로 옮기지 못했습니다.");
+            int bad = 0; foreach (var m in L) if (There(m.Value) || !There(m.Key)) bad++; if (bad > 0) throw new IOException(ab ? Tr._("중지했습니다.") : bad + Tr._("개는 원래 자리로 옮기지 못했습니다."));
         }
         /// 되돌리기에 쓴 휴지통 보내기가 다 됐는지
         public static void Must(Done r) { if (r != null && r.Error != null) throw new IOException(r.Error); }
@@ -123,8 +123,8 @@ namespace WDir
         {
             var r = new Done(); var jobs = new List<string[]>(); foreach (var p in paths) if (There(p)) jobs.Add(new[] { p }); if (jobs.Count == 0) return r;
             bool ab; var s = Perform("delete", jobs, out ab); r.Aborted = ab; foreach (var g in s.Got) if (g.Key != null && !There(g.Key)) r.Moved.Add(g);
-            int left = 0; foreach (var j in jobs) if (There(j[0])) left++; if (left > 0) r.Error = ab ? "중지했습니다." : left + "개를 지우지 못했습니다.";
-            if (remember && r.Moved.Count > 0) { var L = r.Moved; var back = new HashSet<string>(StringComparer.OrdinalIgnoreCase); Remember(new Step { Say = "휴지통에서 되돌렸습니다.", Undo = () => { int bad = 0; foreach (var m in L) { if (back.Contains(m.Key)) continue; if (Restore(m.Key, m.Value)) back.Add(m.Key); else bad++; } if (bad > 0) throw new IOException(bad + "개는 되살리지 못했습니다. 휴지통에 없거나 같은 이름이 이미 있습니다."); } }); }
+            int left = 0; foreach (var j in jobs) if (There(j[0])) left++; if (left > 0) r.Error = ab ? Tr._("중지했습니다.") : left + Tr._("개를 지우지 못했습니다.");
+            if (remember && r.Moved.Count > 0) { var L = r.Moved; var back = new HashSet<string>(StringComparer.OrdinalIgnoreCase); Remember(new Step { Say = Tr._("휴지통에서 되돌렸습니다."), Undo = () => { int bad = 0; foreach (var m in L) { if (back.Contains(m.Key)) continue; if (Restore(m.Key, m.Value)) back.Add(m.Key); else bad++; } if (bad > 0) throw new IOException(bad + Tr._("개는 되살리지 못했습니다. 휴지통에 없거나 같은 이름이 이미 있습니다.")); } }); }
             return r;
         }
         /// 휴지통에 들어간 것을 원래 자리로. 윈도우의 "복원"을 부르고, 안 되면 직접 옮긴다.
@@ -150,8 +150,8 @@ namespace WDir
         public static string Rename(string p, string name)
         {
             string bad = BadName(name); if (bad != null) throw new IOException(bad); string d = Path.GetDirectoryName(p), to = Path.Combine(d, name), from = Path.GetFileName(p); if (name == from) return p;
-            bool caseOnly = string.Equals(name, from, StringComparison.OrdinalIgnoreCase); if (!caseOnly && There(to)) throw new IOException("같은 이름이 이미 있습니다: " + name);
-            Swap(p, to, caseOnly); Remember(new Step { Say = "이름을 되돌렸습니다.", Undo = () => { if (There(to) && (caseOnly || !There(p))) Swap(to, p, caseOnly); } }); return to;
+            bool caseOnly = string.Equals(name, from, StringComparison.OrdinalIgnoreCase); if (!caseOnly && There(to)) throw new IOException(Tr._("같은 이름이 이미 있습니다: ") + name);
+            Swap(p, to, caseOnly); Remember(new Step { Say = Tr._("이름을 되돌렸습니다."), Undo = () => { if (There(to) && (caseOnly || !There(p))) Swap(to, p, caseOnly); } }); return to;
         }
         static void Swap(string a, string b, bool caseOnly)
         {
@@ -161,7 +161,7 @@ namespace WDir
         }
         public static string NewFolder(string dir)
         {
-            string p = Path.Combine(dir, Free(dir, "새 폴더")); Own(p); Directory.CreateDirectory(p); Made(p, "새 폴더를 되돌렸습니다."); return p;
+            string p = Path.Combine(dir, Free(dir, Tr._("새 폴더"))); Own(p); Directory.CreateDirectory(p); Made(p, Tr._("새 폴더를 되돌렸습니다.")); return p;
         }
         /// 새로 만든 것 하나. 되돌리면 휴지통으로 간다.
         public static void Made(string p, string say) { Remember(new Step { Say = say, Undo = () => Must(Trash(new[] { p }, false)) }); }
