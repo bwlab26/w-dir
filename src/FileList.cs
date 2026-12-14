@@ -50,10 +50,10 @@ namespace WDir
             switch (view) { case "sm": cw = 230; ch = 28; break; case "md": cw = 104; ch = 108; break; case "lg": cw = 142; ch = 158; break; case "xl": cw = 264; ch = 306; break; case "tile": cw = 268; ch = 70; break; case "cont": cw = ActualWidth; ch = 62; break; default: cw = ActualWidth; ch = RowH; break; }
             if (Rowish) cols = 1; else { cols = Math.Max(1, (int)(w / cw)); if (cols == 1) cw = w; else if (view == "md" || view == "lg" || view == "xl") cw = Math.Min(cw * 1.35, w / cols); } // 아이콘은 남는 폭을 고르게 나눈다
         }
-        int Rows { get { return (Items.Count + cols - 1) / cols; } }
+        int Rows { get { return (Items.Count + cols - 1) / cols; } } double Full { get { return Rows * ch + 14 + (Hunt ? 0 : 44); } } /* 끝에 빈 줄: 칸이 꽉 차도 빈자리 우클릭(새 폴더·붙여넣기)이 되게 (2026-12-14 사용자) */
         /// i 번 칸의 자리(목록 맨 위 기준, 굴린 만큼은 빼지 않음)
         Rect Cell(int i) { return Rowish ? new Rect(0, 3 + i * ch, ActualWidth, ch) : new Rect(Pad + i % cols * cw, 3 + i / cols * ch, cw, ch); }
-        void Fit() { Geo(); double full = Rows * ch + 14, h = Math.Max(0, ActualHeight); bar.SmallChange = ch; bar.Maximum = Math.Max(0, full - h); bar.ViewportSize = h; bar.LargeChange = Math.Max(ch, h - ch); bar.Visibility = bar.Maximum > 0 ? Visibility.Visible : Visibility.Collapsed; if (bar.Value > bar.Maximum) bar.Value = bar.Maximum; body.InvalidateVisual(); }
+        void Fit() { Geo(); double full = Full, h = Math.Max(0, ActualHeight); bar.SmallChange = ch; bar.Maximum = Math.Max(0, full - h); bar.ViewportSize = h; bar.LargeChange = Math.Max(ch, h - ch); bar.Visibility = bar.Maximum > 0 ? Visibility.Visible : Visibility.Collapsed; if (bar.Value > bar.Maximum) bar.Value = bar.Maximum; body.InvalidateVisual(); }
         public void Set(List<Entry> L, bool top)
         {
             Old = false; string re = ren == null ? null : ren.Path; Items = L; if (Sel.Count > 0) { var have = new HashSet<string>(L.Select(x => x.Path), StringComparer.OrdinalIgnoreCase); if (Sel.RemoveWhere(x => !have.Contains(x)) > 0 && SelChanged != null) SelChanged(); }
@@ -156,7 +156,7 @@ namespace WDir
         void EndBand() { if (!banding) return; banding = false; auto.Stop(); body.InvalidateVisual(); }
         void Band(Point p)
         {
-            double y = Math.Max(0, Math.Min(p.Y + off, Math.Max(Rows * ch + 14, ActualHeight))), x = Math.Max(0, Math.Min(ActualWidth, p.X)); band = new Rect(new Point(band0.X, band0.Y), new Point(x, y)); Sel.Clear(); foreach (var k in bandKeep) Sel.Add(k);
+            double y = Math.Max(0, Math.Min(p.Y + off, Math.Max(Full, ActualHeight))), x = Math.Max(0, Math.Min(ActualWidth, p.X)); band = new Rect(new Point(band0.X, band0.Y), new Point(x, y)); Sel.Clear(); foreach (var k in bandKeep) Sel.Add(k);
             if (!Rowish) { int r0 = Math.Max(0, (int)Math.Floor((band.Top - 3) / ch)), r1 = (int)Math.Floor((band.Bottom - 3) / ch), c0 = Math.Max(0, (int)Math.Floor((band.Left - Pad) / cw)), c1 = Math.Min(cols - 1, (int)Math.Floor((band.Right - Pad) / cw)); string first = null; for (int r = r0; r <= r1; r++) for (int c = c0; c <= c1; c++) { int i = r * cols + c; if (i >= Items.Count) continue; var cell = Cell(i); cell.Inflate(-3, -3); if (!cell.IntersectsWith(band)) continue; Sel.Add(Items[i].Path); if (first == null) first = Items[i].Path; } if (first != null) Anchor = Cur = first; Changed(); return; }
             int a = Math.Max(0, (int)Math.Floor((band.Top - 3) / ch)), b = Math.Min(Items.Count - 1, (int)Math.Floor((band.Bottom - 3) / ch)); if (band.Height > 2 || band.Width > 2) for (int i = a; i <= b; i++) Sel.Add(Items[i].Path); if (a <= b && a < Items.Count) Anchor = Cur = Items[a].Path; Changed();
         }
