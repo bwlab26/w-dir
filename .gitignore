@@ -1,0 +1,8 @@
+빌드/
+*.pdb
+*.log
+.playwright-mcp/
+색인/
+데이터/
+임시/
+*.exe
